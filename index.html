@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MK Crypto — Fresh</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial;background:#050816;color:#fff}
+header{padding:16px 20px;display:flex;justify-content:space-between;align-items:center;background:#0a0f25}
+.logo{display:flex;align-items:center;gap:10px;font-weight:900;font-size:22px}
+.logo-mark{width:38px;height:38px;background:linear-gradient(135deg,#f0b90b,#ff6b00);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:20px;color:#000}
+.hero{padding:35px 20px;text-align:center}
+.hero h1{font-size:32px;line-height:1.15}
+.hero h1 span{color:#f0b90b}
+.hero p{color:#aab}
+.card{background:#121a33;padding:22px;border-radius:20px;max-width:440px;margin:20px auto}
+input,select{width:100%;padding:13px;margin:8px 0;border-radius:10px;border:1px solid #2a3555;background:#0a0f25;color:#fff;outline:none}
+button{width:100%;padding:14px;background:linear-gradient(90deg,#f0b90b,#ff8a00);border:none;border-radius:12px;font-weight:900;cursor:pointer;font-size:16px;color:#000}
+.btn2{background:#fff}
+.link{color:#f0b90b;cursor:pointer;font-size:14px}
+.hidden{display:none}
+.badge{display:inline-block;background:#1e2a4a;padding:6px 12px;border-radius:20px;font-size:12px;margin:4px}
+.coins{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin:15px 0}
+.coin{background:#0a0f25;padding:12px;border-radius:12px;cursor:pointer;border:2px solid transparent;text-align:center}
+.coin.selected{border-color:#f0b90b}
+.stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:15px 0}
+.stat{background:#0a0f25;padding:14px;border-radius:12px}
+.success{color:#2ecc71}
+.warning{background:#2a2000;border:1px solid #f0b90b;padding:10px;border-radius:10px;font-size:13px;color:#ffdd88}
+</style>
+</head>
+<body>
+<header><div class="logo"><div class="logo-mark">M</div> MK CRYPTO</div><div>🇳🇬 NG</div></header>
+
+<div class="hero">
+<h1>Buy Crypto in <span>Seconds.</span></h1>
+<p>Fresh MK Crypto — Create account, login, and try the demo dashboard.</p>
+<span class="badge">⚡ Fast Signup</span><span class="badge">🛡️ Supabase Secured</span>
+</div>
+
+<div id="authBox" class="card">
+<h2 id="authTitle">Create Your Account</h2>
+<p style="color:#aab;font-size:14px">New MK Crypto — Built fresh</p>
+<input id="fullName" placeholder="Full Name">
+<input id="email" type="email" placeholder="Email address">
+<input id="password" type="password" placeholder="Password (min 6 characters)">
+<button id="authBtn" onclick="handleAuth()">Create Account →</button>
+<p><span class="link" id="toggleLink" onclick="toggleMode()">Already have account? Login</span></p>
+<p id="msg" style="color:#ff9a9a"></p>
+</div>
+
+<div id="dashBox" class="card hidden">
+<h2>Welcome 👋</h2>
+<p id="userEmail" style="color:#f0b90b"></p>
+<div class="warning">⚠️ DEMO MODE — Buy button is for testing only. No real money, no real payment, nothing is saved as an order yet.</div>
+<div class="stat-grid">
+<div class="stat"><small>Demo Balance</small><h3 id="bal">$0.00</h3></div>
+<div class="stat"><small>Demo Portfolio</small><h3 id="port">0 Coins</h3></div>
+</div>
+
+<h3>🪙 Demo Buy Crypto</h3>
+<div class="coins">
+<div class="coin selected" onclick="pickCoin(this,'BTC', 67000)">₿<br><b>BTC</b><br><small>$67,000</small></div>
+<div class="coin" onclick="pickCoin(this,'USDT', 1)">₮<br><b>USDT</b><br><small>$1.00</small></div>
+<div class="coin" onclick="pickCoin(this,'ETH', 3500)">Ξ<br><b>ETH</b><br><small>$3,500</small></div>
+</div>
+<input id="amount" type="number" placeholder="Demo amount in USD e.g. 50">
+<button onclick="buyCrypto()">Demo Buy <span id="buyCoin">BTC</span></button>
+<p id="buyMsg" class="success"></p>
+<h3 style="margin-top:20px">📈 Demo Prices (Not Live)</h3>
+<p>These are example prices for demo only. Not a live price feed.</p>
+<p>BTC: $67,000 | ETH: $3,500 | USDT: $1.00</p>
+<button class="btn2" onclick="logout()">Logout</button>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const db = window.supabase.createClient('https://wmlbbswtwqnutrggwjuq.supabase.co', 'sb_publishable_K47oVi5jLA8whi9a0TVeRA_KAE3Oyzr');
+let isLogin=false, selectedCoin='BTC', selectedPrice=67000, myBalance=0, myCoins=0;
+function toggleMode(){
+  isLogin=!isLogin;
+  document.getElementById('authTitle').innerText=isLogin?'Welcome Back - Login':'Create Your Account';
+  document.getElementById('authBtn').innerText=isLogin?'Login →':'Create Account →';
+  document.getElementById('toggleLink').innerText=isLogin?"Don't have account? Create Account":"Already have account? Login";
+  document.getElementById('fullName').style.display=isLogin?'none':'block';
+  document.getElementById('msg').innerText='';
+}
+async function handleAuth(){
+  const email=document.getElementById('email').value.trim();
+  const password=document.getElementById('password').value;
+  const fullName=document.getElementById('fullName').value.trim();
+  const msg=document.getElementById('msg');
+  if(!email||!password){msg.innerText='Fill email and password';return;}
+  msg.style.color='#fff'; msg.innerText='Please wait...';
+  let result;
+  if(isLogin){ result=await db.auth.signInWithPassword({email,password}); }
+  else {
+    result=await db.auth.signUp({email,password});
+    if(result.data && result.data.user){
+      const prof = await db.from('profiles').insert({id: result.data.user.id, email: email, full_name: fullName});
+      if(prof.error){ msg.style.color='#ff9a9a'; msg.innerText='Account created but profile save failed: '+prof.error.message; return; }
+    }
+  }
+  if(result.error){msg.style.color='#ff9a9a'; msg.innerText=result.error.message;return;}
+  msg.style.color='#2ecc71'; msg.innerText=isLogin?'Logged in!':'Account created! Check your email to confirm, then Login.';
+  checkUser();
+}
+async function checkUser(){const {data}=await db.auth.getUser(); if(data.user){document.getElementById('authBox').classList.add('hidden');document.getElementById('dashBox').classList.remove('hidden');document.getElementById('userEmail').innerText=data.user.email;}}
+function pickCoin(el,coin,price){document.querySelectorAll('.coin').forEach(c=>c.classList.remove('selected'));el.classList.add('selected');selectedCoin=coin;selectedPrice=price;document.getElementById('buyCoin').innerText=coin;}
+function buyCrypto(){
+  const amt=parseFloat(document.getElementById('amount').value);
+  if(!amt||amt<=0){document.getElementById('buyMsg').innerText='Enter demo amount first';return;}
+  const qty=(amt/selectedPrice).toFixed(6);
+  myBalance+=amt; myCoins+=1;
+  document.getElementById('bal').innerText='$'+myBalance.toFixed(2);
+  document.getElementById('port').innerText=myCoins+' Coins (Demo)';
+  document.getElementById('buyMsg').innerText='DEMO ONLY: Simulated buy of '+qty+' '+selectedCoin+' for $'+amt+'. No payment taken, no order saved.';
+}
+async function logout(){await db.auth.signOut();location.reload();}
+checkUser();
+</script>
+</body>
+</html>
